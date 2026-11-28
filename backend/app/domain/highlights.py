@@ -92,6 +92,7 @@ OUTCOME_PAUSE_SECONDS = 1.8   # banner after an opportunity ends (celebrations a
 EXECUTE_TAIL_SECONDS = 0.2    # after the last frame of an action, before the next decision opens
 CONNECTED_WINDOW = 6.0        # a client polling within this window counts as connected
 RECONNECT_GRACE = 30.0        # approved tolerance (validation 47)
+LATE_GESTURE_GRACE = 1.2      # s: a gesture released on time but delayed by the network still counts
 DECISION_CHOICES = (5, 10, 15, 20)
 DURATION_CHOICES = (60, 90, 120, 180)   # the room's approved match durations
 OPPORTUNITY_COST_SECONDS = 13.0
@@ -1471,7 +1472,10 @@ class HighlightMatch:
                     self.revision += 1
                     return "PAUSED"
             if self.grace_until is not None:
-                if self.connected(club, now) and (self.last_seen.get(club, 0) < self.grace_until):
+                if self.connected(club, now):
+                    # The coach is polling again: the decision was never lost. This holds even
+                    # when the grace had already run out by the time this transition ran (a
+                    # slow server tick must never hand a present coach's move to the AI).
                     resumed = self.last_seen[club]
                     self.deadline = None if self.paused_left is None else resumed + max(3.0, self.paused_left)
                     self.grace_until = self.paused_left = None
@@ -1651,7 +1655,13 @@ class HighlightMatch:
         if action_id in self.applied:
             return {"status": "DUPLICATE", "revision": self.applied[action_id]}
         self.seen(club, now)
-        self.advance(now)
+        if self.state == "DECISION" and self.deadline is not None and self.deadline < now <= self.deadline + LATE_GESTURE_GRACE:
+            # The gesture was released before the timer on the coach's screen and only the
+            # network delayed it: stop the clock at the deadline so the automatic action
+            # cannot win this race (one action still wins — the human's, not both).
+            self.advance(self.deadline - 1e-3)
+        else:
+            self.advance(now)
         opp = self.opportunity
         if self.state != "DECISION" or opp is None:
             raise ValueError("Não há decisão aberta agora (a jogada já foi executada ou encerrada).")
