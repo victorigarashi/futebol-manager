@@ -203,6 +203,8 @@ export class ApiError extends Error {
 }
 
 const UNAVAILABLE = "O servidor está reiniciando ou indisponível. Tentando de novo automaticamente…";
+/** The Modo Jogável screen polls every 350 ms: an answer this late is already lost. */
+const POLL_TIMEOUT_MS = 8000;
 const OFFLINE = "Sem conexão com o servidor. Verifique sua internet; tentando de novo…";
 
 type Envelope<T> = { data: T; meta: { revision?: number } };
@@ -217,13 +219,33 @@ function rememberToken(identity: Identity): Identity {
   return identity;
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+/** `timeoutMs` guards polls: a request that never answers must not stop the screen's
+ *  heartbeat (the server would count the coach as gone and the AI would take the move). */
+async function request<T>(path: string, init?: RequestInit, timeoutMs = 0): Promise<T> {
+  if (timeoutMs <= 0) return send<T>(path, init);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await send<T>(path, init, controller.signal);
+  } catch (error) {
+    if (controller.signal.aborted && error instanceof DOMException && error.name === "AbortError") {
+      reportServerHealth("network");
+      throw new ApiError(OFFLINE, 0);
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function send<T>(path: string, init?: RequestInit, signal?: AbortSignal): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${baseUrl}${path}`, {
       credentials: "include",
       headers: { "content-type": "application/json", ...(accessToken() ? { authorization: `Bearer ${accessToken()}` } : {}), ...init?.headers },
       ...init,
+      ...(signal ? { signal } : {}),
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
@@ -323,9 +345,9 @@ export const api = {
   startSeason: (roomId: string) => request<Envelope<RoomState>>(`/rooms/${roomId}/season/start`, { method: "POST" }),
   season: (roomId: string) => request<Envelope<SeasonView>>(`/rooms/${roomId}/season`),
   live: (roomId: string) => request<Envelope<LiveView>>(`/rooms/${roomId}/season/live`),
-  interactive: (roomId: string, revision?: number) => request<Envelope<InteractiveView>>(`/rooms/${roomId}/season/interactive${revision !== undefined ? `?revision=${revision}` : ""}`),
+  interactive: (roomId: string, revision?: number) => request<Envelope<InteractiveView>>(`/rooms/${roomId}/season/interactive${revision !== undefined ? `?revision=${revision}` : ""}`, undefined, POLL_TIMEOUT_MS),
   labCreate: (body: { kind: string; mode: "ELEVEN_A_SIDE" | "FIVE_A_SIDE"; home?: string; away?: string; seed?: number; second_half?: boolean; engine?: "v6" | "v7" | "v8"; difficulty?: "EASY" | "NORMAL" | "HARD" }) => request<Envelope<{ id: string; match: InteractiveView }>>("/lab/sessions", { method: "POST", body: JSON.stringify(body) }),
-  labState: (id: string, revision?: number) => request<Envelope<InteractiveView>>(`/lab/sessions/${id}${revision !== undefined ? `?revision=${revision}` : ""}`),
+  labState: (id: string, revision?: number) => request<Envelope<InteractiveView>>(`/lab/sessions/${id}${revision !== undefined ? `?revision=${revision}` : ""}`, undefined, POLL_TIMEOUT_MS),
   labAction: (id: string, payload: InteractiveActionPayload) => request<Envelope<{ status: string; revision: number; match: InteractiveView }>>(`/lab/sessions/${id}/actions`, { method: "POST", body: JSON.stringify(payload) }),
   interactiveAction: (roomId: string, payload: InteractiveActionPayload) => request<Envelope<{ status: string; revision: number; match: InteractiveView }>>(`/rooms/${roomId}/season/interactive/actions`, { method: "POST", body: JSON.stringify(payload) }),
   addBot: (roomId: string, clubCode?: string) => request<Envelope<RoomState>>(`/rooms/${roomId}/bots`, { method: "POST", body: JSON.stringify(clubCode ? { club_code: clubCode } : {}) }),

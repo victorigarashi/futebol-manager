@@ -315,6 +315,45 @@ def test_disconnected_coach_gets_grace_then_the_ai_plays():
     assert match.finished
 
 
+def test_a_coach_who_comes_back_at_the_grace_deadline_keeps_the_decision():
+    """A late server tick must never hand a present coach's move to the AI."""
+    match = _match(humans=(0,), seconds=10)
+    club = match.clubs[0]
+    now = _to_decision(match, club)
+    match.advance(now + H.CONNECTED_WINDOW + 1)
+    assert match.grace_until is not None and match.deadline is None
+    back = match.grace_until + 0.2          # the coach is already polling again
+    match.seen(club, back)
+    match.advance(back)
+    assert club not in match.ai_control, "the AI took over a coach who was back"
+    assert match.state == "DECISION" and match.deadline is not None and match.deadline > back
+
+
+def test_a_gesture_delayed_by_the_network_still_beats_the_timer():
+    """Released before the timer, delivered a little later: the human action wins alone."""
+    match = _match(humans=(0,), seconds=10)
+    club = match.clubs[0]
+    now = _to_decision(match, club)
+    opp = match.opportunity
+    late = match.deadline + H.LATE_GESTURE_GRACE * 0.5
+    result = match.submit(club, {"action_id": "late-gesture-1", "opportunity_id": opp["id"], "revision": match.revision,
+                                 "type": "SHOT", "x": 1.0 if opp["right"] else 0.0, "y": 0.5, "power": 0.8}, late)
+    assert result["status"] == "ACCEPTED"
+    assert match.opportunity["last"]["by"] == "HUMAN"
+
+
+def test_a_gesture_after_the_network_grace_loses_to_the_timer():
+    match = _match(humans=(0,), seconds=10)
+    club = match.clubs[0]
+    now = _to_decision(match, club)
+    opp = match.opportunity
+    late = match.deadline + H.LATE_GESTURE_GRACE + 0.5
+    with pytest.raises(ValueError):
+        match.submit(club, {"action_id": "late-gesture-2", "opportunity_id": opp["id"], "revision": match.revision,
+                            "type": "SHOT", "x": 1.0 if opp["right"] else 0.0, "y": 0.5, "power": 0.8}, late)
+    assert match.opportunity["last"]["by"] == "TIMEOUT"
+
+
 @pytest.mark.parametrize("mode", ["ELEVEN_A_SIDE", "FIVE_A_SIDE"])
 def test_ai_vs_ai_scores_are_football_like(mode):
     goals = []

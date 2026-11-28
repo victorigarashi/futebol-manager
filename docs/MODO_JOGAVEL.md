@@ -169,6 +169,7 @@ Só uma ação é enviada, ao soltar. Esc, toque cancelado e perda do ponteiro c
 
 - Opcionalmente, há tempo livre contra bots.
 - Quando o tempo acaba, a IA faz uma ação contextual uma vez.
+- Um gesto solto antes do cronômetro que só chega atrasado pela rede (até **1,2 s** depois) ainda vale: nesse caso o relógio para no prazo e a ação automática não acontece. Passou disso, a ação da IA já era.
 - O relógio da partida não anda durante a decisão.
 
 **Desconexão.**
@@ -176,6 +177,8 @@ Só uma ação é enviada, ao soltar. Esc, toque cancelado e perda do ponteiro c
 - O cliente consulta o servidor a cada 0,35 s. Sem consultas por 6 s, o técnico conta como desconectado.
 - A decisão aberta congela, guardando o tempo restante, e começa a tolerância de **30 s**. O adversário vê o aviso.
 - Se ele volta na tolerância, a decisão é retomada com o tempo que restava (no mínimo 3 s).
+- A retomada vale mesmo se o servidor só processar a transição depois do fim da tolerância: quem está consultando naquele instante nunca perde a jogada para a IA.
+- A consulta do cliente tem limite de 8 s; se uma resposta travar, o cliente tenta de novo e não fica sem consultar (o que faria o servidor considerá-lo ausente).
 - Se não volta, a IA assume aquela e as próximas oportunidades dele. Quando ele volta a consultar, retoma na próxima decisão.
 - Se os dois humanos caem, cada um segue a mesma regra. A partida nunca fica presa.
 
