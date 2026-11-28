@@ -79,6 +79,8 @@ export function shirtCanvas(kit: KitSpec, size = 256, look?: Cosmetic): HTMLCanv
   grad.addColorStop(0, "rgba(0,0,0,0)"); grad.addColorStop(0.25, "rgba(0,0,0,0.10)"); grad.addColorStop(0.5, "rgba(0,0,0,0)"); grad.addColorStop(0.75, "rgba(0,0,0,0.10)"); grad.addColorStop(1, "rgba(0,0,0,0)");
   g.fillStyle = grad; g.fillRect(0, 0, Wd, H);
   for (let y = 0; y < H; y += 2) { g.fillStyle = y % 4 === 0 ? "rgba(255,255,255,0.025)" : "rgba(0,0,0,0.025)"; g.fillRect(0, y, Wd, 1); }
+  // side panels and shoulder seams (a modern cut): darker side bands, lighter shoulder yoke
+  for (const u of [0.25, 0.75]) { const band = g.createLinearGradient(Wd * (u - 0.06), 0, Wd * (u + 0.06), 0); band.addColorStop(0, "rgba(0,0,0,0)"); band.addColorStop(0.5, "rgba(0,0,0,0.12)"); band.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = band; g.fillRect(Wd * (u - 0.06), vy(0.9), Wd * 0.12, H); }
   // back number (big) and front number (small, on the left chest)
   const numberFont = (px: number) => `800 ${px}px "Arial Narrow", "Roboto Condensed", Arial, sans-serif`;
   g.textAlign = "center"; g.textBaseline = "middle";
@@ -92,9 +94,19 @@ export function shirtCanvas(kit: KitSpec, size = 256, look?: Cosmetic): HTMLCanv
   g.restore();
   g.font = numberFont(H * 0.075); g.fillStyle = kit.numberColor;
   g.save(); g.translate(Wd * 0.92, 0); g.scale(-1, 1); g.fillText(String(kit.number), 0, vy(0.74)); g.restore();
-  // crest placeholder (fictional) on the right chest
-  g.beginPath(); g.arc(Wd * 0.085, vy(0.74), H * 0.022, 0, Math.PI * 2); g.fillStyle = kit.secondary; g.fill();
-  g.strokeStyle = kit.numberColor; g.lineWidth = 1.5; g.stroke();
+  // crest (fictional shield in the club's colours, never a real badge) on the right chest
+  const cx = Wd * 0.085, cy = vy(0.74), cw = H * 0.026, ch = H * 0.032;
+  g.beginPath();
+  g.moveTo(cx - cw, cy - ch); g.lineTo(cx + cw, cy - ch); g.lineTo(cx + cw, cy + ch * 0.1);
+  g.quadraticCurveTo(cx + cw, cy + ch * 0.8, cx, cy + ch); g.quadraticCurveTo(cx - cw, cy + ch * 0.8, cx - cw, cy + ch * 0.1); g.closePath();
+  g.fillStyle = kit.secondary; g.fill();
+  g.lineWidth = Math.max(1.5, H * 0.004); g.strokeStyle = kit.numberColor; g.stroke();
+  g.fillStyle = kit.primary; g.fillRect(cx - cw * 0.55, cy - ch * 0.15, cw * 1.1, ch * 0.3);
+  // chest sponsor (fictitious wordmark), centred on the front seam (u = 0 / 1), mirrored like the numbers
+  const sponsorInk = kit.primary === kit.numberColor ? kit.secondary : kit.numberColor;
+  g.font = `800 ${Math.round(H * 0.06)}px "Arial Narrow", "Roboto Condensed", Arial, sans-serif`;
+  g.fillStyle = sponsorInk;
+  for (const off of [0, Wd]) { g.save(); g.translate(off, 0); g.scale(-0.62, 1); g.fillText("RESENHA", 0, vy(0.56)); g.restore(); }
   // white band (non-shirt vertices + face patch background)
   g.fillStyle = "#ffffff"; g.fillRect(0, 0, Wd, H * (1 - SHIRT_V) - 1);
   paintFace(g, Wd, H, look);
@@ -147,8 +159,45 @@ function paintFace(g: CanvasRenderingContext2D, W: number, H: number, look?: Cos
   g.restore();
 }
 
-export function shirtTexture(kit: KitSpec, look?: Cosmetic): THREE.CanvasTexture {
-  const t = new THREE.CanvasTexture(shirtCanvas(kit, 256, look));
+/**
+ * Surface maps shared by every athlete (same UV layout as the kit texture):
+ *  - normal: a fine knit weave on the shirt area, flat on the face patch and the white strip;
+ *  - roughness (green): fabric 0.9 on the shirt, 0.55 on the face (skin), 0.62 on the strip that
+ *    every other vertex samples (skin, shorts, socks, boots read a little more satin than the shirt).
+ */
+let surfaceCache: { normal: THREE.CanvasTexture; roughness: THREE.CanvasTexture } | null = null;
+export function athleteSurfaceMaps(size = 512): { normal: THREE.CanvasTexture; roughness: THREE.CanvasTexture } {
+  if (surfaceCache) return surfaceCache;
+  const shirtTop = Math.round(size * (1 - SHIRT_V));          // canvas row where the shirt area starts
+  const normal = document.createElement("canvas"); normal.width = normal.height = size;
+  const ng = normal.getContext("2d")!;
+  const img = ng.createImageData(size, size);
+  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
+    const i = (y * size + x) * 4;
+    let nx = 0, ny = 0;
+    if (y >= shirtTop) {
+      // knit: alternating small diagonal ribs (2 px), plus a faint vertical rib
+      const rib = ((x + (y >> 1)) % 4 < 2 ? 1 : -1) * 0.22;
+      nx = rib; ny = ((y % 3) - 1) * 0.12;
+    }
+    const nz = 1, l = Math.hypot(nx, ny, nz);
+    img.data[i] = (nx / l * 0.5 + 0.5) * 255; img.data[i + 1] = (ny / l * 0.5 + 0.5) * 255; img.data[i + 2] = (nz / l * 0.5 + 0.5) * 255; img.data[i + 3] = 255;
+  }
+  ng.putImageData(img, 0, 0);
+  const rough = document.createElement("canvas"); rough.width = rough.height = size;
+  const rg = rough.getContext("2d")!;
+  rg.fillStyle = "rgb(0,158,0)"; rg.fillRect(0, 0, size, size);                     // 0.62: strip (skin, shorts, socks, boots)
+  rg.fillStyle = "rgb(0,230,0)"; rg.fillRect(0, shirtTop, size, size - shirtTop);    // 0.9: shirt fabric
+  rg.fillStyle = "rgb(0,140,0)";                                                     // 0.55: face patch
+  rg.fillRect(0, size * (1 - FACE_V1), size * 0.25, size * (FACE_V1 - FACE_V0));
+  const n = new THREE.CanvasTexture(normal); n.wrapS = THREE.RepeatWrapping; n.anisotropy = 4;
+  const r = new THREE.CanvasTexture(rough); r.wrapS = THREE.RepeatWrapping;
+  surfaceCache = { normal: n, roughness: r };
+  return surfaceCache;
+}
+
+export function shirtTexture(kit: KitSpec, look?: Cosmetic, size = 512): THREE.CanvasTexture {
+  const t = new THREE.CanvasTexture(shirtCanvas(kit, size, look));
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   t.wrapS = THREE.RepeatWrapping;

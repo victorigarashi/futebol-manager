@@ -1,0 +1,437 @@
+{
+ "A": {
+  "states": [
+   {
+    "state": "CLOCK",
+    "at": 1795909659938,
+    "minute": 0
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909666397,
+    "minute": 13.3
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909666837,
+    "minute": 13.3
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909668637,
+    "minute": 13.3
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909674636,
+    "minute": 13.3
+   },
+   {
+    "state": "OUTCOME",
+    "at": 1795909678936,
+    "minute": 13.3
+   },
+   {
+    "state": "CLOCK",
+    "at": 1795909680036,
+    "minute": 14.57
+   },
+   {
+    "state": "HALF_TIME",
+    "at": 1795909684936,
+    "minute": 45
+   },
+   {
+    "state": "CLOCK",
+    "at": 1795909689936,
+    "minute": 46.71
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909690636,
+    "minute": 51
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909696636,
+    "minute": 51
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909698536,
+    "minute": 51
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909699036,
+    "minute": 51
+   },
+   {
+    "state": "OUTCOME",
+    "at": 1795909700637,
+    "minute": 51
+   },
+   {
+    "state": "CLOCK",
+    "at": 1795909701737,
+    "minute": 51.23
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909702136,
+    "minute": 53.4
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909708136,
+    "minute": 53.4
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909709936,
+    "minute": 53.4
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909715636,
+    "minute": 53.4
+   },
+   {
+    "state": "OUTCOME",
+    "at": 1795909728136,
+    "minute": 53.4
+   },
+   {
+    "state": "CLOCK",
+    "at": 1795909729136,
+    "minute": 53.89
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909734536,
+    "minute": 87.1
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909735236,
+    "minute": 87.1
+   },
+   {
+    "state": "OUTCOME",
+    "at": 1795909739136,
+    "minute": 87.1
+   },
+   {
+    "state": "CLOCK",
+    "at": 1795909740236,
+    "minute": 87.89
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909740536,
+    "minute": 88.6
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909750537,
+    "minute": 88.6
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909751936,
+    "minute": 88.6
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909761936,
+    "minute": 88.6
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909763336,
+    "minute": 88.6
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909766336,
+    "minute": 88.6
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909768236,
+    "minute": 88.6
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909774338,
+    "minute": 88.6
+   },
+   {
+    "state": "OUTCOME",
+    "at": 1795909779438,
+    "minute": 88.6
+   },
+   {
+    "state": "CLOCK",
+    "at": 1795909780638,
+    "minute": 89.07
+   },
+   {
+    "state": "FINISHED",
+    "at": 1795909781039,
+    "minute": 90
+   }
+  ],
+  "finished": {
+   "at": 1795909781039,
+   "minute": 90,
+   "score": {
+    "home": 0,
+    "away": 0
+   },
+   "duration": {
+    "mode": "LIMITED",
+    "seconds": 120,
+    "limit_at": 1795909783.6125581,
+    "limit_reached": false
+   },
+   "matchScreenMounted": true
+  },
+  "postmatch": {
+   "at": 1795909785304
+  },
+  "matchId": "tn-sf-1",
+  "events": {
+   "tn-sf-1:H0001": "[\"CHANCE\",\"SAO\",14,null,\"BUILDUP\"]",
+   "tn-sf-1:H0002": "[\"INTERCEPTION\",\"COR\",14,\"BR26-045\",\"WON\"]",
+   "tn-sf-1:H0003": "[\"CHANCE\",\"COR\",51,null,\"WING\"]",
+   "tn-sf-1:H0004": "[\"SHOT\",\"COR\",51,\"BR26-052\",\"ON_TARGET\"]",
+   "tn-sf-1:H0005": "[\"SAVE\",\"SAO\",51,\"BR26-055\",\"SAVE\"]",
+   "tn-sf-1:H0006": "[\"CHANCE\",\"SAO\",54,null,\"WING\"]",
+   "tn-sf-1:H0007": "[\"SHOT\",\"SAO\",54,\"FCM-268482\",\"OFF_TARGET\"]",
+   "tn-sf-1:H0008": "[\"CHANCE\",\"SAO\",88,null,\"REBOUND\"]",
+   "tn-sf-1:H0009": "[\"SHOT\",\"SAO\",88,\"BR26-061\",\"ON_TARGET\"]",
+   "tn-sf-1:H0010": "[\"SAVE\",\"COR\",88,\"BR26-039\",\"SAVE\"]",
+   "tn-sf-1:H0011": "[\"INTERCEPTION\",\"COR\",88,\"BR26-042\",\"WON\"]",
+   "tn-sf-1:H0012": "[\"CHANCE\",\"SAO\",89,null,\"THROUGH\"]",
+   "tn-sf-1:H0013": "[\"SHOT\",\"SAO\",89,\"FCM-219455\",\"ON_TARGET\"]",
+   "tn-sf-1:H0014": "[\"SAVE\",\"COR\",89,\"BR26-039\",\"SAVE\"]",
+   "tn-sf-1:H0015": "[\"INTERCEPTION\",\"COR\",89,\"BR26-042\",\"WON\"]"
+  }
+ },
+ "B": {
+  "states": [
+   {
+    "state": "CLOCK",
+    "at": 1795909661853,
+    "minute": 0
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909666276,
+    "minute": 13.3
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909666498,
+    "minute": 13.3
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909668885,
+    "minute": 13.3
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909674489,
+    "minute": 13.3
+   },
+   {
+    "state": "OUTCOME",
+    "at": 1795909678785,
+    "minute": 13.3
+   },
+   {
+    "state": "CLOCK",
+    "at": 1795909679885,
+    "minute": 13.85
+   },
+   {
+    "state": "HALF_TIME",
+    "at": 1795909685185,
+    "minute": 45
+   },
+   {
+    "state": "CLOCK",
+    "at": 1795909689785,
+    "minute": 45.88
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909690885,
+    "minute": 51
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909696886,
+    "minute": 51
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909698685,
+    "minute": 51
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909699086,
+    "minute": 51
+   },
+   {
+    "state": "OUTCOME",
+    "at": 1795909700785,
+    "minute": 51
+   },
+   {
+    "state": "CLOCK",
+    "at": 1795909701885,
+    "minute": 52.17
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909702285,
+    "minute": 53.4
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909708285,
+    "minute": 53.4
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909709685,
+    "minute": 53.4
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909715785,
+    "minute": 53.4
+   },
+   {
+    "state": "OUTCOME",
+    "at": 1795909728186,
+    "minute": 53.4
+   },
+   {
+    "state": "CLOCK",
+    "at": 1795909729285,
+    "minute": 54.77
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909734585,
+    "minute": 87.1
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909735085,
+    "minute": 87.1
+   },
+   {
+    "state": "OUTCOME",
+    "at": 1795909738885,
+    "minute": 87.1
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909740285,
+    "minute": 88.6
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909750585,
+    "minute": 88.6
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909752085,
+    "minute": 88.6
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909761985,
+    "minute": 88.6
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909763385,
+    "minute": 88.6
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909766091,
+    "minute": 88.6
+   },
+   {
+    "state": "DECISION",
+    "at": 1795909768285,
+    "minute": 88.6
+   },
+   {
+    "state": "EXECUTING",
+    "at": 1795909774387,
+    "minute": 88.6
+   },
+   {
+    "state": "OUTCOME",
+    "at": 1795909779397,
+    "minute": 88.6
+   },
+   {
+    "state": "CLOCK",
+    "at": 1795909780685,
+    "minute": 89.11
+   },
+   {
+    "state": "FINISHED",
+    "at": 1795909781085,
+    "minute": 90
+   }
+  ],
+  "finished": {
+   "at": 1795909781085,
+   "minute": 90,
+   "score": {
+    "home": 0,
+    "away": 0
+   },
+   "duration": {
+    "mode": "LIMITED",
+    "seconds": 120,
+    "limit_at": 1795909783.6125581,
+    "limit_reached": false
+   },
+   "matchScreenMounted": true
+  },
+  "postmatch": {
+   "at": 1795909785285
+  },
+  "matchId": "tn-sf-1",
+  "events": {
+   "tn-sf-1:H0001": "[\"CHANCE\",\"SAO\",14,null,\"BUILDUP\"]",
+   "tn-sf-1:H0002": "[\"INTERCEPTION\",\"COR\",14,\"BR26-045\",\"WON\"]",
+   "tn-sf-1:H0003": "[\"CHANCE\",\"COR\",51,null,\"WING\"]",
+   "tn-sf-1:H0004": "[\"SHOT\",\"COR\",51,\"BR26-052\",\"ON_TARGET\"]",
+   "tn-sf-1:H0005": "[\"SAVE\",\"SAO\",51,\"BR26-055\",\"SAVE\"]",
+   "tn-sf-1:H0006": "[\"CHANCE\",\"SAO\",54,null,\"WING\"]",
+   "tn-sf-1:H0007": "[\"SHOT\",\"SAO\",54,\"FCM-268482\",\"OFF_TARGET\"]",
+   "tn-sf-1:H0008": "[\"CHANCE\",\"SAO\",88,null,\"REBOUND\"]",
+   "tn-sf-1:H0009": "[\"SHOT\",\"SAO\",88,\"BR26-061\",\"ON_TARGET\"]",
+   "tn-sf-1:H0010": "[\"SAVE\",\"COR\",88,\"BR26-039\",\"SAVE\"]",
+   "tn-sf-1:H0011": "[\"INTERCEPTION\",\"COR\",88,\"BR26-042\",\"WON\"]",
+   "tn-sf-1:H0012": "[\"CHANCE\",\"SAO\",89,null,\"THROUGH\"]",
+   "tn-sf-1:H0013": "[\"SHOT\",\"SAO\",89,\"FCM-219455\",\"ON_TARGET\"]",
+   "tn-sf-1:H0014": "[\"SAVE\",\"COR\",89,\"BR26-039\",\"SAVE\"]",
+   "tn-sf-1:H0015": "[\"INTERCEPTION\",\"COR\",89,\"BR26-042\",\"WON\"]"
+  }
+ }
+}

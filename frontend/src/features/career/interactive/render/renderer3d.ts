@@ -7,7 +7,7 @@ import { VISUAL, hashOf } from "./config";
 import type { Scene, ScenePlayer } from "./presentation";
 import type { Kit, Overlay } from "./renderer2d";
 import { createHuman, type Detail } from "./human";
-import { applyDaylight, buildStadium as buildBroadcastStadium, cornerFlags, paintGrass } from "./stadium3d";
+import { applyDaylight, buildStadium as buildBroadcastStadium, cornerFlags, grassDetailNormal, paintGrass } from "./stadium3d";
 import { cameraShot, readCameraSettings, type CameraSettings } from "./cameraPresets";
 import { rollStep } from "./ball";
 import { clubColors } from "../../clubColors";
@@ -496,7 +496,12 @@ export class Renderer3D {
     const pxm = res / fullL;
     const tex = paintGrass(L, W, margin, box, res);   // V8 natural lawn (stadium3d.ts)
     void pxm;
-    const grass = new THREE.Mesh(new THREE.PlaneGeometry(fullL, fullW), new THREE.MeshLambertMaterial({ map: tex }));
+    // PBR lawn: painted stripes/markings in `map`, blade relief tiled every ~1.5 m in `normalMap`.
+    const relief = this.quality === "low" ? null : grassDetailNormal().clone();
+    if (relief) { relief.needsUpdate = true; relief.repeat.set(fullL / 1.5, fullW / 1.5); }
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(fullL, fullW), new THREE.MeshStandardMaterial({
+      map: tex, roughness: 0.93, metalness: 0, ...(relief ? { normalMap: relief, normalScale: new THREE.Vector2(0.55, 0.55) } : {}),
+    }));
     grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true;
     this.pitchGroup.add(grass);
     // Running track / concourse.
@@ -645,6 +650,13 @@ export class Renderer3D {
     this.updateAim(view, scene, overlay, now);
     this.updateCamera(view, scene, overlay, dt, now);
     this.renderer.render(this.scene, this.camera);
+    // Diagnostics for benchmarks (no cost: reads counters three.js already keeps).
+    const info = this.renderer.info;
+    (window as unknown as { __bm3d?: unknown }).__bm3d = {
+      triangles: info.render.triangles, calls: info.render.calls, geometries: info.memory.geometries, textures: info.memory.textures,
+      programs: info.programs?.length ?? 0, frame_ms: Math.round((performance.now() - t0) * 100) / 100, quality: this.quality,
+      shadows: this.renderer.shadowMap.enabled, players: this.avatars.size || this.rigs.size,
+    };
     this.drawOverlay(scene, overlay);
     // Performance probe (used for adaptive quality / 2D fallback).
     this.frameTimes.push(performance.now() - t0 + 0);

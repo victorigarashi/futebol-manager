@@ -215,8 +215,9 @@ function headSurface(dir: THREE.Vector3, out: THREE.Vector3): THREE.Vector3 {
   let rx = 0.077, rz = 0.098;
   const ry = 0.112;
   if (y < 0) { const k = (-y) ** 1.4; rx *= 1 - 0.3 * k * (z > -0.2 ? 1 : 0.6); rz *= 1 - 0.12 * k * (z < 0 ? 1.8 : 0); }   // jaw and chin taper, no back of neck
-  if (z < -0.1 && y > -0.35) rz *= 1.07;                    // occiput
-  if (z > 0.55) rz *= 0.965;                                // flatter face
+  // occiput and flatter face as SMOOTH blends (hard thresholds left visible creases on the face)
+  rz *= 1 + 0.07 * smooth01((-z - 0.02) / 0.35) * smooth01((y + 0.5) / 0.3);
+  rz *= 1 - 0.035 * smooth01((z - 0.35) / 0.4);
   out.set(x * rx, y * ry, z * rz);
   const g = (cx: number, cy: number, sx: number, sy: number) => Math.exp(-(((x - cx) / sx) ** 2) - (((y - cy) / sy) ** 2));
   if (z > 0) {
@@ -242,10 +243,10 @@ function hairMask(style: number, d: THREE.Vector3): number {
 }
 function hairThickness(style: number, d: THREE.Vector3): number {
   switch (style) {
-    case 0: return 0.009 + 0.006 * Math.max(0, d.y);                        // short crop
-    case 1: return 0.012 + 0.022 * Math.max(0, d.y) + 0.006 * Math.max(0, -d.z);   // medium, volume on top
-    case 2: return 0.004;                                                   // buzz cut
-    case 3: return 0.022 + 0.035 * Math.max(0, d.y) ** 0.7;                 // curly volume
+    case 0: return 0.006 + 0.005 * Math.max(0, d.y);                        // short crop
+    case 1: return 0.008 + 0.014 * Math.max(0, d.y) + 0.004 * Math.max(0, -d.z);   // medium, volume on top
+    case 2: return 0.003;                                                   // buzz cut
+    case 3: return 0.014 + 0.024 * Math.max(0, d.y) ** 0.7;                 // curly volume
     default: return 0;
   }
 }
@@ -256,7 +257,9 @@ function sphereGeometry(opts: HeadOpts & { phiMax?: number; uv?: (dir: THREE.Vec
   for (let i = 0; i <= opts.rings; i += 1) {
     const phi = (i / opts.rings) * Math.PI * (opts.phiMax ?? 1);          // 0 = top
     for (let j = 0; j <= opts.seg; j += 1) {
-      const th = (j / opts.seg) * Math.PI * 2;
+      // the seam (duplicated vertices, split normals) sits at the BACK of the head, under the
+      // hair; at th = 0 it ran down the middle of the face and showed as a crease
+      const th = (j / opts.seg) * Math.PI * 2 + Math.PI;
       dir.set(Math.sin(phi) * Math.sin(th), Math.cos(phi), Math.sin(phi) * Math.cos(th));
       surf(dir, p);
       pos.push(p.x, p.y, p.z); uv.push(...(opts.uv ? opts.uv(dir) : WHITE_UV));
@@ -327,7 +330,8 @@ export function bodyGeometry(detail: Detail, variant: BodyVariant): THREE.Buffer
   ].map(W);
   const shirtUv = (p: THREE.Vector3): [number, number] => {
     const u = Math.atan2(p.x, -p.z) / (Math.PI * 2) + 0.5;   // back centre = 0.5, seam at the front
-    const v = Math.max(0, Math.min(1, (p.y - 0.97) / 0.56)) * SHIRT_V;
+    // stay inside the shirt area (its top edge borders the white strip: the collar sampled white)
+    const v = Math.max(0, Math.min(1, (p.y - 0.97) / 0.56)) * SHIRT_V * 0.97;
     return [u, v];
   };
   parts.push(buildLoft({

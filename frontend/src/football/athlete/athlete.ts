@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { bodyGeometry, REGIONS, type Detail, type Region } from "./body";
-import { cosmeticFor, regionPalette, shirtTexture, type Cosmetic, type KitSpec } from "./kit";
+import { athleteSurfaceMaps, cosmeticFor, regionPalette, shirtTexture, type Cosmetic, type KitSpec } from "./kit";
 import { applyPose, createSkeleton, type Pose, type Rig } from "./rig";
 
 export type Athlete = {
@@ -28,6 +28,11 @@ function colourAttribute(shared: THREE.BufferGeometry, palette: Record<Region, s
     if (y > 1.52 && y < 1.62 && z < 0.06) ao *= 0.86 + 0.14 * Math.min(1, (y - 1.52) / 0.1);   // under the jaw
     if (y < 0.9 && Math.abs(x) < 0.06) ao *= 0.82;                                             // between the legs
     if (y > 1.3 && y < 1.42 && Math.abs(x) > 0.14 && Math.abs(x) < 0.2) ao *= 0.88;            // armpits
+    // hair strands: a fine, direction-aligned variation (reads as texture, not as a flat cap)
+    if (REGIONS[Math.round(region.getX(i))] === "hair") {
+      const strand = 0.82 + 0.3 * (0.5 + 0.5 * Math.sin(x * 900 + y * 140 + Math.sin(z * 700) * 3));
+      ao *= strand;
+    }
     out[i * 3] *= ao; out[i * 3 + 1] *= ao; out[i * 3 + 2] *= ao;
   }
   return new THREE.BufferAttribute(out, 3);
@@ -42,8 +47,14 @@ export function createAthlete(opts: AthleteOptions): Athlete {
   geo.setIndex(shared.index);
   geo.boundingSphere = shared.boundingSphere;
   geo.setAttribute("color", colourAttribute(shared, { ...regionPalette(opts.kit, look, keeper), ...opts.regionColours }));
-  const map = shirtTexture(opts.kit, look);
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, map, roughness: 0.78, metalness: 0 });
+  const detail = opts.detail ?? "high";
+  const map = shirtTexture(opts.kit, look, detail === "low" ? 256 : 512);
+  const surface = detail === "low" ? null : athleteSurfaceMaps();
+  const material = new THREE.MeshStandardMaterial({
+    vertexColors: true, map, metalness: 0,
+    // PBR: fabric weave relief + per-area roughness (shirt fabric vs skin / shorts / boots)
+    ...(surface ? { normalMap: surface.normal, normalScale: new THREE.Vector2(0.35, 0.35), roughnessMap: surface.roughness, roughness: 1 } : { roughness: 0.78 }),
+  });
   const rig = createSkeleton();
   const mesh = new THREE.SkinnedMesh(geo, material);
   mesh.add(rig.root);

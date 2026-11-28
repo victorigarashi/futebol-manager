@@ -129,6 +129,46 @@ export function paintGrass(L: number, W: number, margin: number, box: number, re
   return tex;
 }
 
+/**
+ * Fine grass relief (tangent-space normal map, tiled every ~1.5 m): thousands of short blades
+ * as a height field, converted to normals with a Sobel filter. It gives the lawn a real surface
+ * under the low sun without changing the painted stripes and markings (which stay in `map`).
+ */
+let grassNormalCache: THREE.CanvasTexture | null = null;
+export function grassDetailNormal(): THREE.CanvasTexture {
+  if (grassNormalCache) return grassNormalCache;
+  const N = 256;
+  seed(5);
+  const h = new Float32Array(N * N);
+  for (let k = 0; k < 9000; k += 1) {
+    // a blade: short slanted stroke of raised height
+    let x = rand() * N, y = rand() * N;
+    const ang = -Math.PI / 2 + (rand() - 0.5) * 0.9, len = 3 + rand() * 6, hgt = 0.4 + rand() * 0.6;
+    for (let s2 = 0; s2 < len; s2 += 0.5) {
+      const ix = ((Math.round(x) % N) + N) % N, iy = ((Math.round(y) % N) + N) % N;
+      h[iy * N + ix] = Math.max(h[iy * N + ix], hgt * (1 - s2 / len * 0.5));
+      x += Math.cos(ang) * 0.5; y += Math.sin(ang) * 0.5;
+    }
+  }
+  const tex = canvasTex(N, N, (g) => {
+    const img = g.createImageData(N, N);
+    const at = (x: number, y: number) => h[((y + N) % N) * N + ((x + N) % N)];
+    for (let y = 0; y < N; y += 1) for (let x = 0; x < N; x += 1) {
+      const dx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1));
+      const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1));
+      const nx = -dx * 0.9, ny = -dy * 0.9, nz = 1;
+      const l = Math.hypot(nx, ny, nz);
+      const i = (y * N + x) * 4;
+      img.data[i] = (nx / l * 0.5 + 0.5) * 255; img.data[i + 1] = (ny / l * 0.5 + 0.5) * 255; img.data[i + 2] = (nz / l * 0.5 + 0.5) * 255; img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+  }, false);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  grassNormalCache = tex;
+  return tex;
+}
+
 // ------------------------------------------------------------------------------- crowd impostor
 type Palette = { primary: RGB; secondary: RGB; away: RGB };
 const crowdCache = new Map<string, THREE.CanvasTexture>();
@@ -143,17 +183,17 @@ function crowdTexture(p: Palette, quality: StadiumQuality): THREE.CanvasTexture 
   const seatW = rowH * 0.62;
   seed(99);
   const tex = canvasTex(W, H, (g) => {
-    g.fillStyle = "#5b6470"; g.fillRect(0, 0, W, H);
-    const shirts = [p.primary, p.primary, p.secondary, "#e9e9e6", "#e9e9e6", "#d8d5cc", "#2a2a2a", "#3b4250", "#6f7680", "#8f8a80", p.away].map((c) => muted(c));
+    // transparent background: the concrete steps (real geometry) show between the fans
+    g.clearRect(0, 0, W, H);
+    const shirts = [p.primary, p.primary, p.primary, p.secondary, p.secondary, "#f0f0ec", "#e2e0da", "#1f1f1f", "#3b4250", "#8f8a80", p.away].map((c) => muted(c));
     const skins = ["#f1c9a5", "#e0ac83", "#c68a5e", "#a8693f", "#8a5530", "#6b3f22"];
     const hair = ["#1b120c", "#2b1a10", "#4a2e16", "#0e0e0e", "#6b4423"];
     const aisleEvery = Math.round(W / 7);
     for (let r = 0; r < rows; r += 1) {
       const y0 = r * rowH;
-      // concrete step and seat row
-      g.fillStyle = "#6c7480"; g.fillRect(0, y0 + rowH * 0.78, W, rowH * 0.22);
-      g.fillStyle = "#4a525d"; g.fillRect(0, y0 + rowH * 0.74, W, rowH * 0.05);
-      const depthShade = 0.55 + 0.45 * (r / rows);   // back rows (top) sit under the roof shadow
+      // seat backs behind the fans (the step itself is geometry)
+      g.fillStyle = "#3d4a5c"; g.fillRect(0, y0 + rowH * 0.66, W, rowH * 0.2);
+      const depthShade = 0.8 + 0.2 * (r / rows);     // back rows (top) a little darker under the roof
       for (let x = rowH * 0.2 + (r % 2) * seatW * 0.5; x < W; x += seatW) {
         if (Math.abs(((x + aisleEvery / 2) % aisleEvery) - aisleEvery / 2) < seatW * 1.4) continue;   // aisle
         if (rand() < 0.05) {   // empty seat
@@ -162,13 +202,13 @@ function crowdTexture(p: Palette, quality: StadiumQuality): THREE.CanvasTexture 
         const standing = rand() < 0.3;
         const top = y0 + rowH * (standing ? 0.02 : 0.14);
         const shirt = shirts[Math.floor(rand() * shirts.length)];
-        const bw = seatW * (0.78 + rand() * 0.12);
+        const bw = seatW * (0.86 + rand() * 0.12);
         const bx = x + (seatW - bw) / 2 + (rand() - 0.5) * seatW * 0.15;
         // torso with shading
         const tg = g.createLinearGradient(bx, 0, bx + bw, 0);
         tg.addColorStop(0, shade(shirt, -0.25 * depthShade)); tg.addColorStop(0.5, shade(shirt, 0.05 - (1 - depthShade) * 0.3)); tg.addColorStop(1, shade(shirt, -0.35));
         g.fillStyle = tg;
-        g.beginPath(); g.roundRect(bx, top + rowH * 0.3, bw, rowH * 0.5, bw * 0.28); g.fill();
+        g.beginPath(); g.roundRect(bx, top + rowH * 0.3, bw, rowH * 0.56, bw * 0.28); g.fill();
         // raised arms (celebrating / waving)
         if (standing && rand() < 0.25) { g.strokeStyle = shade(shirt, -0.1); g.lineWidth = Math.max(1, bw * 0.16); g.beginPath(); g.moveTo(bx + bw * 0.85, top + rowH * 0.36); g.lineTo(bx + bw * 1.05, top - rowH * 0.12); g.stroke(); }
         // head and hair
@@ -190,7 +230,7 @@ function crowdTexture(p: Palette, quality: StadiumQuality): THREE.CanvasTexture 
     }
     // roof shadow at the very top
     const rs = g.createLinearGradient(0, 0, 0, H * 0.35);
-    rs.addColorStop(0, "rgba(10,14,22,0.55)"); rs.addColorStop(1, "rgba(10,14,22,0)");
+    rs.addColorStop(0, "rgba(10,14,22,0.35)"); rs.addColorStop(1, "rgba(10,14,22,0)");
     g.fillStyle = rs; g.fillRect(0, 0, W, H * 0.35);
   });
   tex.wrapS = THREE.RepeatWrapping;
@@ -203,7 +243,7 @@ function crowdTexture(p: Palette, quality: StadiumQuality): THREE.CanvasTexture 
 function muted(hex: string): string {
   const c = new THREE.Color(hex);
   const hsl = { h: 0, s: 0, l: 0 }; c.getHSL(hsl);
-  c.setHSL(hsl.h, hsl.s * 0.62, Math.min(0.82, hsl.l * 0.92 + 0.04));
+  c.setHSL(hsl.h, hsl.s * 0.85, Math.min(0.86, hsl.l * 0.96 + 0.03));
   return `#${c.getHexString()}`;
 }
 
@@ -213,19 +253,64 @@ function shade(hex: string, amount: number): string {
   return `#${c.getHexString()}`;
 }
 
+/** Pitch-side LED boards, broadcast style: bright segments with fictitious wordmarks only
+ * (RESENHA / BRASILEIRÃO — no real sponsor, no logo). Drawn unlit so they glow like LEDs. */
 function boardTexture(): THREE.CanvasTexture {
-  // pitch-level wall: dark navy panels with a discreet fictitious wordmark (no real sponsors)
-  const t = canvasTex(2048, 64, (g) => {
-    g.fillStyle = "#1f2c46"; g.fillRect(0, 0, 2048, 64);
-    for (let i = 0; i < 8; i += 1) {
-      g.fillStyle = i % 2 ? "#22304c" : "#1b2740"; g.fillRect(i * 256, 0, 256, 64);
-      g.fillStyle = "rgba(220,230,245,0.22)"; g.font = "700 26px 'Barlow Condensed', 'Arial Narrow', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-      g.fillText(i % 2 ? "RESENHA" : "BRASILEIRÃO MANAGER", i * 256 + 128, 33);
-    }
-    g.fillStyle = "rgba(255,255,255,0.08)"; g.fillRect(0, 0, 2048, 3);
+  const segs: [string, string, string][] = [
+    ["#0b3a9c", "#ffffff", "BRASILEIRÃO"], ["#ffffff", "#0b3a9c", "RESENHA"], ["#c8102e", "#ffffff", "RESENHA"],
+    ["#0b3a9c", "#f2c230", "BRASILEIRÃO"], ["#111827", "#c6f24e", "RESENHA"], ["#ffffff", "#c8102e", "BRASILEIRÃO"],
+  ];
+  const t = canvasTex(3072, 96, (g) => {
+    const w = 3072 / segs.length;
+    segs.forEach(([bg, ink, word], i) => {
+      const x = i * w;
+      const grad = g.createLinearGradient(0, 0, 0, 96);
+      grad.addColorStop(0, shade(bg, 0.12)); grad.addColorStop(1, shade(bg, -0.12));
+      g.fillStyle = grad; g.fillRect(x, 0, w, 96);
+      g.fillStyle = ink; g.font = "800 62px 'Barlow Condensed', 'Arial Narrow', sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillText(word, x + w / 2, 52);
+      g.fillStyle = "rgba(0,0,0,0.35)"; g.fillRect(x + w - 3, 0, 3, 96);     // panel joint
+    });
+    // LED pixel rows: read as a screen up close, invisible at broadcast distance
+    g.fillStyle = "rgba(0,0,0,0.10)";
+    for (let y = 0; y < 96; y += 3) g.fillRect(0, y, 3072, 1);
+    g.fillStyle = "rgba(255,255,255,0.14)"; g.fillRect(0, 0, 3072, 3);
   });
   t.wrapS = THREE.RepeatWrapping;
   return t;
+}
+
+/** Stepped terrace (concrete treads and risers) and one crowd card per row, standing on its step.
+ * The cards overlap like a real stand (heads of one row above the knees of the next), which gives
+ * true depth and parallax; all rows share one geometry (one draw call for the fans, one for the
+ * concrete). Row r of the crowd texture (0 = back) is mapped to the r-th card from the back. */
+function terraceGeometry(len: number, d: number, rows: number, depth: number, rise: number, base: number, texRows: number, cardH: number): { crowd: THREE.BufferGeometry; steps: THREE.BufferGeometry } {
+  const dz = depth / rows, dy = rise / rows;
+  const cp: number[] = [], cu: number[] = [], ci: number[] = [];
+  const sp: number[] = [], si: number[] = [];
+  const quad = (pos: number[], idx: number[], a: number[], b: number[], c: number[], e: number[], uvs?: number[], uv?: number[]) => {
+    const o = pos.length / 3;
+    pos.push(...a, ...b, ...c, ...e);
+    if (uvs && uv) uvs.push(...uv);
+    idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  };
+  for (let i = 0; i < rows; i += 1) {
+    const y0 = base + i * dy, z0 = -d - i * dz;
+    quad(sp, si, [-len / 2, y0, z0], [len / 2, y0, z0], [len / 2, y0, z0 - dz], [-len / 2, y0, z0 - dz]);              // tread
+    quad(sp, si, [-len / 2, y0, z0 - dz], [len / 2, y0, z0 - dz], [len / 2, y0 + dy, z0 - dz], [-len / 2, y0 + dy, z0 - dz]);   // riser
+    const r = texRows - 1 - Math.floor(i * texRows / rows);   // texture row (0 = back)
+    const v0 = 1 - (r + 1) / texRows, v1 = 1 - r / texRows;
+    const zc = z0 - dz * 0.45;
+    quad(cp, ci, [-len / 2, y0, zc], [len / 2, y0, zc], [len / 2, y0 + cardH, zc], [-len / 2, y0 + cardH, zc], cu, [0, v0, 1, v0, 1, v1, 0, v1]);
+  }
+  const crowd = new THREE.BufferGeometry();
+  crowd.setAttribute("position", new THREE.Float32BufferAttribute(cp, 3));
+  crowd.setAttribute("uv", new THREE.Float32BufferAttribute(cu, 2));
+  crowd.setIndex(ci); crowd.computeVertexNormals();
+  const steps = new THREE.BufferGeometry();
+  steps.setAttribute("position", new THREE.Float32BufferAttribute(sp, 3));
+  steps.setIndex(si); steps.computeVertexNormals();
+  return { crowd, steps };
 }
 
 // ------------------------------------------------------------------------------- stadium
@@ -241,23 +326,26 @@ export function buildStadium(group: THREE.Group, o: StadiumOptions): THREE.Group
   const scale = Math.max(0.55, fullL / 121);
   const crowdTex = crowdTexture({ primary: o.home.primary, secondary: o.home.secondary, away: o.away.primary }, quality);
   const concrete = new THREE.MeshLambertMaterial({ color: 0x5d646e });
-  const darkWall = new THREE.MeshLambertMaterial({ color: 0x263247 });
   const steel = new THREE.MeshLambertMaterial({ color: 0x7c8590 });
   const roofMat = new THREE.MeshLambertMaterial({ color: 0xd9dee3, side: THREE.DoubleSide });
   const railMat = new THREE.MeshLambertMaterial({ color: 0xc7ccd2 });
   const boardTex = boardTexture();
+  const boardFrame = new THREE.MeshLambertMaterial({ color: 0x1a1f29 });
+  const wallMat = new THREE.MeshLambertMaterial({ color: 0x8b939e });     // front wall: light concrete
+  const stepMat = new THREE.MeshLambertMaterial({ color: 0x737b86 });
   const crowd = new THREE.Group();
   // pitch-level boards (1 m) right outside the margins
   const gap = 1.2;
   const boards: [number, number, number, number][] = [[0, -fullW / 2 - gap, fullL + gap * 2, 0], [0, fullW / 2 + gap, fullL + gap * 2, Math.PI], [-fullL / 2 - gap, 0, fullW + gap * 2, Math.PI / 2], [fullL / 2 + gap, 0, fullW + gap * 2, -Math.PI / 2]];
   for (const [x, z, len, ry] of boards) {
-    const t = boardTex.clone(); t.needsUpdate = true; t.repeat.set(len / 32, 1);
-    const b = new THREE.Mesh(new THREE.BoxGeometry(len, 1.0, 0.2), [darkWall, darkWall, darkWall, darkWall, new THREE.MeshLambertMaterial({ map: t }), darkWall]);
-    b.position.set(x, 0.5, z); b.rotation.y = ry; b.castShadow = o.shadows; group.add(b);
+    const t = boardTex.clone(); t.needsUpdate = true; t.repeat.set(len / 48, 1);
+    const led = new THREE.MeshBasicMaterial({ map: t, toneMapped: false });
+    const b = new THREE.Mesh(new THREE.BoxGeometry(len, 0.9, 0.2), [boardFrame, boardFrame, boardFrame, boardFrame, led, boardFrame]);
+    b.position.set(x, 0.45, z); b.rotation.y = ry; b.castShadow = o.shadows; group.add(b);
   }
   // stands: four sides + four corners, each a raked plane with the crowd impostor
-  const front = 4.5 * scale + gap;   // from the touchline margin to the stand's front wall
-  const rake = { depth: 24 * scale, rise: 13 * scale, base: 2.2 };
+  const front = 2.6 * scale + gap;   // from the touchline margin to the stand's front wall
+  const rake = { depth: 24 * scale, rise: 13 * scale, base: 1.15 };
   const sides = [
     // the long sides run through the corners and close the bowl behind the end stands
     { len: fullL + 2 * (front + rake.depth + 1), d: fullW / 2 + front, ry: 0 },
@@ -269,17 +357,18 @@ export function buildStadium(group: THREE.Group, o: StadiumOptions): THREE.Group
     const s = new THREE.Group();
     const fans = new THREE.Group();   // the terrace bounces on goals: own group, same rotation as its stand
     // front wall + railing
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(len, rake.base, 0.5), darkWall); wall.position.set(0, rake.base / 2, -d); s.add(wall);
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(len, rake.base, 0.5), wallMat); wall.position.set(0, rake.base / 2, -d); s.add(wall);
     const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.06, 0.06), railMat); rail.position.set(0, rake.base + 1.0, -d - 0.2); s.add(rail);
     for (let x = -len / 2; x <= len / 2; x += 2.5) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.0, 0.05), railMat); post.position.set(x, rake.base + 0.5, -d - 0.2); s.add(post); }
-    // terrace (crowd)
-    const slope = Math.hypot(rake.depth, rake.rise);
-    const t = crowdTex.clone(); t.needsUpdate = true; t.repeat.set(len / (slope * 4) * 1.0, 1); t.offset.x = texOffset;
-    const terrace = new THREE.Mesh(new THREE.PlaneGeometry(len, slope), new THREE.MeshLambertMaterial({ map: t }));
-    terrace.position.set(0, rake.base + rake.rise / 2, -d - rake.depth / 2);
-    terrace.rotation.x = -(Math.PI / 2 - Math.atan2(rake.rise, rake.depth));
-    terrace.receiveShadow = o.shadows;
-    fans.add(terrace); fans.rotation.y = ry; crowd.add(fans);
+    // terrace: concrete steps + one crowd card per row (real depth, see terraceGeometry)
+    const rows = quality === "low" ? 17 : 34;
+    const { crowd: cards, steps } = terraceGeometry(len, d, rows, rake.depth, rake.rise, rake.base, 34, 1.05 * scale + 0.25);
+    const stepMesh = new THREE.Mesh(steps, stepMat); stepMesh.receiveShadow = o.shadows; s.add(stepMesh);
+    // texture: ~0.55 m per seat across (the painted rows hold ~219 seats per repeat)
+    const t = crowdTex.clone(); t.needsUpdate = true; t.repeat.set(len / 120, 1); t.offset.x = texOffset;
+    const fanMesh = new THREE.Mesh(cards, new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide, alphaTest: 0.5 }));
+    fanMesh.receiveShadow = o.shadows;
+    fans.add(fanMesh); fans.rotation.y = ry; crowd.add(fans);
     if (cameraSide) { s.rotation.y = ry; group.add(s); return; }   // the TV gantry side: no roof/back wall between the camera and the pitch
     // back wall, roof canopy and beams
     const backH = rake.base + rake.rise + 6 * scale;

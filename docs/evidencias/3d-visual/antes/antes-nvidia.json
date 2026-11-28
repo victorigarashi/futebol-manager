@@ -1,0 +1,32 @@
+{
+ "label": "antes",
+ "gpu": "nvidia",
+ "gpu_name": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 3050 6GB Laptop GPU/PCIe/SSE2, OpenGL ES 3.2)",
+ "viewport": "1600x900",
+ "seconds": 56,
+ "fps": {
+  "mean": 59.6,
+  "p50": 60,
+  "p5": 58.6,
+  "min": 41.9
+ },
+ "render": {
+  "triangles": 221096.25,
+  "draw_calls": 116.5,
+  "frame_ms_cpu": 10.48,
+  "textures": 51,
+  "geometries": 274,
+  "players": 22,
+  "shadows": true,
+  "quality": "high"
+ },
+ "finished": null,
+ "screenshots": [
+  "antes-nvidia-decisao-1.png",
+  "antes-nvidia-decisao-2.png",
+  "antes-nvidia-jogo-24.png",
+  "antes-nvidia-jogo-36.png",
+  "antes-nvidia-jogo-48.png"
+ ],
+ "page_errors": []
+}

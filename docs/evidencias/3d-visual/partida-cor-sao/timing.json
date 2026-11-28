@@ -1,0 +1,66 @@
+{
+  "engine": "v6",
+  "renderers": [
+    "3D",
+    "3D"
+  ],
+  "real_match_seconds": 134.707,
+  "seconds_per_state": {
+    "CLOCK": 40,
+    "EXECUTING": 2,
+    "DECISION": 62
+  },
+  "driver_misses": {
+    "A-3D": 0,
+    "B-3D": 0
+  },
+  "driver": {
+    "A-3D": {
+      "gestures": 1,
+      "mean_ms": 362,
+      "total_s": 0
+    },
+    "B-3D": {
+      "gestures": 3,
+      "mean_ms": 364,
+      "total_s": 1
+    }
+  },
+  "action_latency_ms": {
+    "A-3D": {
+      "p50": 7,
+      "p95": 7,
+      "n": 1
+    },
+    "B-3D": {
+      "p50": 9,
+      "p95": 16,
+      "n": 3
+    }
+  },
+  "fps": {
+    "A-3D": {
+      "p50": 59.90754622688656,
+      "p5": 53.75647668393783
+    },
+    "B-3D": {
+      "p50": 59.81972990674609,
+      "p5": 53.7857652630896
+    }
+  },
+  "heap_mb": {
+    "A-3D": 59,
+    "B-3D": 51
+  },
+  "post_game_s": {
+    "A-3D": {
+      "ok": true,
+      "s": 0.007
+    },
+    "B-3D": {
+      "ok": true,
+      "s": 0.005
+    }
+  },
+  "note": "Automated run, headless Chrome with SwiftShader (software rendering): FPS here is NOT a real-hardware measurement."
+}

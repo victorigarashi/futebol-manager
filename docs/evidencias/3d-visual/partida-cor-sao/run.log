@@ -1,0 +1,25 @@
+23:47:41 PASS both coaches enter the same interactive match 
+23:49:56 PASS competitive duration shown and enforced by the server {"mode":"LIMITED","seconds":120,"limit_at":1795909783.6125581,"limit_reached":false}
+23:49:56 PASS final whistle on both screens (official state FINISHED) FINISHED 90.0' / FINISHED 90.0'
+23:49:56 PASS 3D (A-3D) shows the final whistle before the post-game FINISHED on screen 4.3 s before the post-game; states CLOCK>DECISION>EXECUTING>OUTCOME>HALF_TIME>FINISHED
+23:49:56 PASS 3D (B-3D) shows the final whistle before the post-game FINISHED on screen 4.2 s before the post-game; states CLOCK>DECISION>EXECUTING>OUTCOME>HALF_TIME>FINISHED
+23:49:56 PASS same official score on 3D and 3D {"home":0,"away":0}
+23:49:56 PASS no divergence during the match 0 in 43 synchronised polls
+23:49:56 PASS every event recorded exactly once (ids stable, goals = score) 15 events, 0 goals, conflicts 0
+23:49:56 PASS both coaches played their own attacks 3D: 1 (0 recusados), 3D: 3 (0 recusados)
+23:49:56 PASS 3D (A-3D) leaves the match into the post-game screen 0.0 s after the whistle
+23:49:56 PASS A-3D post-game shows the official score and statistics 0–0 vs 0–0
+23:49:56 PASS 3D (B-3D) leaves the match into the post-game screen 0.0 s after the whistle
+23:49:56 PASS B-3D post-game shows the official score and statistics 0–0 vs 0–0
+23:49:57 PASS result recorded in the competition {"tie":["COR","SAO"],"winner":"COR"}
+23:49:57 PASS next round released (final drawn by the server) COR × FLA
+23:49:57 PASS A-3D back to the career centre 
+23:49:57 PASS B-3D back to the career centre 
+23:49:57 PASS match contract: COR home, SAO away COR x SAO
+23:49:57 PASS player bought from SAO plays for COR Pablo Maia (reserva)
+23:49:57 PASS created player in the contract with his own attributes Zé da Resenha CUSTOM ovr 79 titular
+23:49:57 PASS contract checksum present (sha256) sha256:678b4012b146e
+23:49:57 timing {"engine":"v6","renderers":["3D","3D"],"real_match_seconds":134.707,"seconds_per_state":{"CLOCK":40,"EXECUTING":2,"DECISION":62},"driver_misses":{"A-3D":0,"B-3D":0},"driver":{"A-3D":{"gestures":1,"mean_ms":362,"total_s":0},"B-3D":{"gestures":3,"mean_ms":364,"total_s":1}},"action_latency_ms":{"A-3D":{"p50":7,"p95":7,"n":1},"B-3D":{"p50":9,"p95":16,"n":3}},"fps":{"A-3D":{"p50":59.90754622688656,"p5":53.75647668393783},"B-3D":{"p50":59.81972990674609,"p5":53.7857652630896}},"heap_mb":{"A-3D":59,"B-3D":51},"post_game_s":{"A-3D":{"ok":true,"s":0.007},"B-3D":{"ok":true,"s":0.005}},"note":"Automated run, headless Chrome with SwiftShader (software rendering): FPS here is NOT a real-hardware measurement."}
+23:49:57 PASS no page errors (A-3D) 
+23:49:57 PASS no page errors (B-3D) 
+23:49:58 23/23 checks passed

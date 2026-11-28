@@ -133,7 +133,11 @@ const pct = (arr, p) => { if (!arr.length) return null; const s = [...arr].sort(
 const mean = (arr) => (arr.length ? arr.reduce((x, y) => x + y, 0) / arr.length : null);
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  // GPU=intel|nvidia renders on real hardware (FPS meaningful); default: SwiftShader (software)
+  const gpu = process.env.GPU;
+  const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", headless: true,
+    args: gpu ? ["--headless=new", "--enable-gpu", "--ignore-gpu-blocklist", "--use-angle=gl"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+    env: gpu === "nvidia" ? { ...process.env, __NV_PRIME_RENDER_OFFLOAD: "1", __GLX_VENDOR_LIBRARY_NAME: "nvidia" } : process.env });
   const expA = process.env.EXP_A || "2D", expB = process.env.EXP_B || "3D";
   const A = await open(browser, state.tokens[0], expA, `A-${expA}`);
   const B = await open(browser, state.tokens[1], expB, `B-${expB}`);

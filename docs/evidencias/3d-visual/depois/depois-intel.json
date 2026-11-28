@@ -1,0 +1,34 @@
+{
+ "label": "depois",
+ "gpu": "intel",
+ "gpu_name": "ANGLE (Intel, Mesa Intel(R) Graphics (RPL-S), OpenGL ES 3.2)",
+ "viewport": "1600x900",
+ "seconds": 55,
+ "fps": {
+  "mean": 50.8,
+  "p50": 50.2,
+  "p5": 43.4,
+  "min": 35.8
+ },
+ "render": {
+  "triangles": 208873.93,
+  "draw_calls": 122.62,
+  "frame_ms_cpu": 9.32,
+  "textures": 54,
+  "geometries": 270,
+  "players": 22,
+  "shadows": true,
+  "quality": "high"
+ },
+ "finished": null,
+ "screenshots": [
+  "depois-intel-decisao-1.png",
+  "depois-intel-decisao-2.png",
+  "depois-intel-decisao-3.png",
+  "depois-intel-jogo-12.png",
+  "depois-intel-jogo-24.png",
+  "depois-intel-jogo-36.png",
+  "depois-intel-jogo-48.png"
+ ],
+ "page_errors": []
+}
